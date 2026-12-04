@@ -111,9 +111,14 @@ The [Senecajs org][] encourages open participation. If you feel you can help in 
 
 ### Running tests
 
+The tests run on the Node.js test runner (`node:test`) with
+`node:assert/strict`, on Node.js 24 or later (`.nvmrc` selects 24), with
+a line coverage threshold of 80% for `mail.js`:
+
 ```
 npm run test
 ```
+
 ## Background
 
 Supports multiple email transports via [nodemailer](https://nodemailer.com/).
