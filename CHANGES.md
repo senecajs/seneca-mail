@@ -35,3 +35,4 @@ history.
 * `package-lock.json` is no longer committed. The obsolete `.travis.yml` and
   the generated `test/coverage.html` are removed. `publishConfig.access` is
   `public`, and the package includes `CHANGES.md`.
+* The repository has an `.nvmrc` that selects Node.js 24.
