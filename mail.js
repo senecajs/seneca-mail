@@ -24,8 +24,8 @@ module.exports.defaults = ({ valid }) => ({
     send: false,
 
     // Preview email.
-    preview: false
-  })
+    preview: false,
+  }),
 })
 
 function mail(options) {
@@ -36,7 +36,7 @@ function mail(options) {
     .message('sys:mail,send:mail', send_mail)
     .message('sys:mail,hook:render', hook_render)
 
-  seneca.prepare(async function() {
+  seneca.prepare(async function () {
     var root = seneca.root
 
     var email_opts = options.email
@@ -75,7 +75,7 @@ function mail(options) {
         orbit,
         part,
         content,
-        merge: content.__merge__
+        merge: content.__merge__,
       })
 
       if (null == res) {
@@ -122,7 +122,7 @@ function mail(options) {
 
     var locals = {
       ...content,
-      __merge__: merge
+      __merge__: merge,
     }
 
     var mail_opts = {
@@ -131,9 +131,9 @@ function mail(options) {
         to: msg.to,
         from: msg.from,
         subject: msg.subject,
-        messageId
+        messageId,
       },
-      locals
+      locals,
     }
 
     var sent = await mailer.send(mail_opts)
@@ -144,7 +144,7 @@ function mail(options) {
           message:
             sent.originalMessage && sent.originalMessage.html
               ? sent.originalMessage.html
-              : ''
+              : '',
         }
       : sent
 
@@ -152,19 +152,19 @@ function mail(options) {
       ? sent.statusCode
         ? sent.statusCode
         : sent[0]
-        ? sent[0].statusCode
-        : 0
+          ? sent[0].statusCode
+          : 0
       : 0
 
     var result =
       sent && 'function' === typeof sent.toJSON
         ? sent.toJSON()
         : sent[0] && 'function' === typeof sent[0].toJSON
-        ? sent[0].toJSON()
-        : {
-            messageId: messageId,
-            statusCode: statusCode
-          }
+          ? sent[0].toJSON()
+          : {
+              messageId: messageId,
+              statusCode: statusCode,
+            }
 
     var savehist =
       (options.history && false !== msg.history) ||
@@ -184,7 +184,7 @@ function mail(options) {
           status: statusCode,
           sent: sentdesc,
           result,
-          ...options.makehist({ msg, meta, template, sent, result, when })
+          ...options.makehist({ msg, meta, template, sent, result, when }),
         })
         .save$()
     }
@@ -197,8 +197,8 @@ function mail(options) {
           template,
           when,
           mid: messageId,
-          status: statusCode
-        }
+          status: statusCode,
+        },
       })
     }
 
@@ -208,7 +208,7 @@ function mail(options) {
       result,
       template,
       mid: messageId,
-      status: statusCode
+      status: statusCode,
     }
   }
 
@@ -218,7 +218,7 @@ function mail(options) {
         'NO RENDER DEFINED FOR ' +
         msg.code +
         ', content was: ' +
-        JSON.stringify(msg.content)
+        JSON.stringify(msg.content),
     }
   }
 }

@@ -3,7 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/@seneca/mail.svg)](https://npmjs.com/package/@seneca/mail)
 [![build](https://github.com/senecajs/seneca-mail/actions/workflows/build.yml/badge.svg)](https://github.com/senecajs/seneca-mail/actions/workflows/build.yml)
 [![Known Vulnerabilities](https://snyk.io/test/github/senecajs/seneca-mail/badge.svg)](https://snyk.io/test/github/senecajs/seneca-mail)
-[![Coverage Status](https://coveralls.io/repos/github/senecajs/seneca-mail/badge.svg?branch=master)](https://coveralls.io/github/senecajs/seneca-mail?branch=master)
+[![Coverage Status](https://coveralls.io/repos/github/senecajs/seneca-mail/badge.svg?branch=main)](https://coveralls.io/github/senecajs/seneca-mail?branch=main)
 [![DeepScan grade](https://deepscan.io/api/teams/5016/projects/12281/branches/187929/badge/grade.svg)](https://deepscan.io/dashboard#view=project&tid=5016&pid=12281&bid=187929)
 
 | ![Voxgig](https://www.voxgig.com/res/img/vgt01r.png) | This open source module is sponsored and supported by [Voxgig](https://www.voxgig.com). |
@@ -81,27 +81,35 @@ package `nodemailer-<name>`.
 
 <!--START:action-list-->
 
-### Action Patterns
+
+## Action Patterns
 
 * [sys:mail,hook:render](#-sysmailhookrender-)
 * [sys:mail,send:mail](#-sysmailsendmail-)
+
 
 <!--END:action-list-->
 
 <!--START:action-desc-->
 
-### Action Descriptions
+
+## Action Descriptions
 
 ### &laquo; `sys:mail,hook:render` &raquo;
 
 No description provided.
+
+
 
 ----------
 ### &laquo; `sys:mail,send:mail` &raquo;
 
 No description provided.
 
+
+
 ----------
+
 
 <!--END:action-desc-->
 

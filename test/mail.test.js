@@ -19,14 +19,14 @@ test('happy', async () => {
     code: 'foo',
     to: address,
     content: {
-      bar: 'BarraB'
-    }
+      bar: 'BarraB',
+    },
   })
 
   assert.equal(res.msg.code, 'foo')
   assert.ok(res.sent.message.includes('BarraB'))
 
-  si.message('sys:mail,hook:render,code:foo', async function(msg) {
+  si.message('sys:mail,hook:render,code:foo', async function (msg) {
     return { html: `Foo ${msg.content.bar} ooF` }
   })
 
@@ -34,8 +34,8 @@ test('happy', async () => {
     code: 'foo',
     to: address,
     content: {
-      bar: 'BarraB'
-    }
+      bar: 'BarraB',
+    },
   })
 
   assert.ok(res.sent.message.includes('Foo BarraB ooF'))
@@ -48,15 +48,15 @@ test('owner-orbit', async () => {
     { legacy: false },
     {
       history: false,
-      logmail: false
-    }
+      logmail: false,
+    },
   ).ready()
   var address = 'bob@example.com'
   var res
 
-  si.message('sys:mail,hook:render,code:foo,owner:o01', async function(msg) {
+  si.message('sys:mail,hook:render,code:foo,owner:o01', async function (msg) {
     return { html: `Owner01 ${msg.content.foo}` }
-  }).message('sys:mail,hook:render,code:foo,owner:o02', async function(msg) {
+  }).message('sys:mail,hook:render,code:foo,owner:o02', async function (msg) {
     return { html: `Owner02 ${msg.content.foo}` }
   })
 
@@ -66,8 +66,8 @@ test('owner-orbit', async () => {
     orbit: 'zed',
     to: address,
     content: {
-      foo: 'FOO'
-    }
+      foo: 'FOO',
+    },
   })
 
   assert.equal(res.msg.code, 'foo')
@@ -81,8 +81,8 @@ test('owner-orbit', async () => {
     owner: 'o02',
     to: address,
     content: {
-      foo: 'FOO'
-    }
+      foo: 'FOO',
+    },
   })
 
   assert.equal(res.msg.code, 'foo')
@@ -99,20 +99,20 @@ test('history', async () => {
     {},
     {
       logmail: false,
-      makehist: ({ template, msg }) => ({ tmpl: template, who: msg.to })
-    }
+      makehist: ({ template, msg }) => ({ tmpl: template, who: msg.to }),
+    },
   ).ready()
 
   var res = await si.post('sys:mail,send:mail', {
     code: 'foo',
     to: 'carol@example.com',
-    content: { bar: 'BarraB' }
+    content: { bar: 'BarraB' },
   })
 
   // The history entity is saved without waiting.
   var list = []
   for (var i = 0; i < 50 && 0 === list.length; i++) {
-    await new Promise(r => setTimeout(r, 20))
+    await new Promise((r) => setTimeout(r, 20))
     list = await si.entity('sys/mailhist').list$()
   }
 
@@ -127,9 +127,9 @@ test('history', async () => {
     code: 'foo',
     to: 'dave@example.com',
     history: false,
-    content: { bar: 'BarraB' }
+    content: { bar: 'BarraB' },
   })
-  await new Promise(r => setTimeout(r, 50))
+  await new Promise((r) => setTimeout(r, 50))
   list = await si.entity('sys/mailhist').list$()
   assert.equal(list.length, 1)
 
@@ -145,15 +145,15 @@ test('email-options-pass-through', async () => {
       history: false,
       logmail: false,
       email: {
-        message: { from: 'sender@example.com' }
-      }
-    }
+        message: { from: 'sender@example.com' },
+      },
+    },
   ).ready()
 
   var res = await si.post('sys:mail,send:mail', {
     code: 'foo',
     to: 'erin@example.com',
-    content: { bar: 'BarraB' }
+    content: { bar: 'BarraB' },
   })
 
   assert.equal(res.sent.envelope.from, 'sender@example.com')
