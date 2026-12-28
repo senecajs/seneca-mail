@@ -4,10 +4,10 @@
   "description": "Seneca email plugin",
   "main": "mail.js",
   "scripts": {
-    "test": "node --test --experimental-test-coverage --test-coverage-include=mail.js --test-coverage-exclude=\"test/**\" --test-coverage-lines=80 \"test/*.test.js\"",
+    "test": "node --test --experimental-test-coverage --test-coverage-include=mail.js --test-coverage-include=\"lib/*.js\" --test-coverage-exclude=\"test/**\" --test-coverage-lines=80 \"test/*.test.js\"",
     "build": "echo null-build",
     "doc": "seneca-doc",
-    "prettier": "prettier --write *.js test/*.js",
+    "prettier": "prettier --write *.js lib/*.js test/*.js",
     "clean-npm": "rm -rf node_modules package-lock.json",
     "clean-yarn": "rm -rf node_modules yarn.lock",
     "clean": "rm -rf node_modules yarn.lock package-lock.json",
@@ -31,10 +31,9 @@
   "author": "Richard Rodger (http://richardrodger.com)",
   "license": "MIT",
   "dependencies": {
-    "email-templates": "~7.0.5",
-    "nodemailer": "~6.8.0",
-    "nodemailer-smtp-transport": "~2.7.4",
-    "nodemailer-stub-transport": "~1.1.0"
+    "@css-inline/css-inline-wasm": "^1.0.3",
+    "entities": "^9.0.0",
+    "nodemailer": "^11.4.1"
   },
   "devDependencies": {
     "@seneca/doc": "^9.0.0",
@@ -48,7 +47,8 @@
     "README.md",
     "LICENSE.txt",
     "CHANGES.md",
-    "mail.js"
+    "mail.js",
+    "lib"
   ],
   "peerDependencies": {
     "@seneca/entity": "^29.0.0",

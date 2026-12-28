@@ -60,12 +60,22 @@ If you're using this module and need help, you can:
  : Log mail sending at info level.
 * `email.send` : boolean <i><small>false</small></i>
  : Send email (for safety, off by default).
-* `email.preview` : boolean <i><small>false</small></i>
- : Preview email.
+* `email.preview` : boolean | object <i><small>false</small></i>
+ : Preview email, see [Preview](#preview).
+* `email.message` : object
+ : Default message fields for nodemailer, such as `from`.
+* `email.transport` : object
+ : Name and options of the transport, see [Sending](#sending).
+* `email.subjectPrefix` : string <i><small>""</small></i>
+ : Text to put before each subject.
+* `email.textOnly` : boolean <i><small>false</small></i>
+ : Send only the text version.
+* `email.htmlToText` : boolean <i><small>true</small></i>
+ : Make a text version from the html version, if there is none.
 
 Set plugin options when loading with:
 ```
-seneca.use('mail', { name: value, ... })
+seneca.use('@seneca/mail', { name: value, ... })
 
 ```
 <small>Note: <code>foo.bar</code> in the list above means 
@@ -73,11 +83,53 @@ seneca.use('mail', { name: value, ... })
 
 <!--END:options-->
 
-Other `email` options are passed to
-[email-templates](https://github.com/forwardemail/email-templates) and
-nodemailer, for example `email.message` for default message fields, or
-`email.transport` as `{ name, options }`, which loads the transport
-package `nodemailer-<name>`.
+### Sending
+
+No mail is sent unless `email.send` is `true`. Without it, the reply has the
+mail that would have been sent, as JSON in `sent.message`.
+
+Mails are sent with [nodemailer](https://nodemailer.com/). `email.transport`
+is `{ name, options }`:
+
+* `smtp`: the SMTP transport of nodemailer, with its
+  [options](https://nodemailer.com/smtp/), such as `host`, `port` and
+  `auth`. This is the default, with the mail server on the same machine.
+* Any other name loads the package `nodemailer-<name>`, which you install
+  yourself. For example, `sendgrid` loads `nodemailer-sendgrid`.
+
+### Making the mail
+
+The plugin calls `sys:mail,hook:render` for each `part` of the mail:
+`subject`, `html` and `text`. Add an action for your `code` (and `owner` and
+`orbit`, if you use them) that replies with an object that has the part:
+
+```js
+seneca.message('sys:mail,hook:render,code:welcome', async function (msg) {
+  return {
+    subject: 'Welcome',
+    html: `<style>p { color: red }</style><p>Hello ${msg.content.name}</p>`,
+  }
+})
+
+await seneca.post('sys:mail,send:mail', {
+  code: 'welcome',
+  to: 'alice@example.com',
+  content: { name: 'Alice' },
+})
+```
+
+The CSS rules of `style` elements are moved into `style` attributes, because
+mail programs differ in their support of `style` elements. A stylesheet in a
+`link` element is not read. If there is no `text` part, it is made from the
+`html` part.
+
+### Preview
+
+`email.preview` opens each mail in your browser, also when `email.send` is
+`false`. It needs the package
+[preview-email](https://github.com/forwardemail/preview-email), which you
+install yourself: `npm install --save-dev preview-email`. Set it to `true`,
+or to an object with the options of that package.
 
 <!--START:action-list-->
 
@@ -121,7 +173,7 @@ The [Senecajs org][] encourages open participation. If you feel you can help in 
 
 The tests run on the Node.js test runner (`node:test`) with
 `node:assert/strict`, on Node.js 24 or later (`.nvmrc` selects 24), with
-a line coverage threshold of 80% for `mail.js`:
+a line coverage threshold of 80% for `mail.js` and `lib`:
 
 ```
 npm run test

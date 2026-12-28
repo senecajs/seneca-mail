@@ -2,7 +2,9 @@
 'use strict'
 
 const Crypto = require('node:crypto')
-const Email = require('email-templates')
+const Nodemailer = require('nodemailer')
+
+const { inline_css, to_text } = require('./lib/html')
 
 module.exports = mail
 module.exports.defaults = ({ valid }) => ({
@@ -18,85 +20,150 @@ module.exports.defaults = ({ valid }) => ({
   // Log mail sending at info level.
   logmail: true,
 
-  // Options for nodemailer (email-templates); other keys are passed through.
-  email: valid.Open({
+  // How mails are made and sent.
+  email: {
     // NOTE: for safety the default is to not send email
     send: false,
 
-    // Preview email.
-    preview: false,
-  }),
+    // Preview email: true, or the options of the preview-email package.
+    preview: valid.One(false, valid.Open({})),
+
+    // Default message fields for nodemailer, such as `from`.
+    message: valid.Open({}),
+
+    // Name and options of the nodemailer transport.
+    transport: valid.Skip({
+      name: String,
+      options: valid.Any(),
+    }),
+
+    // Text to put before each subject.
+    subjectPrefix: '',
+
+    // Send only the text version.
+    textOnly: false,
+
+    // Make a text version from the html version, if there is none.
+    htmlToText: true,
+  },
 })
 
 function mail(options) {
   var seneca = this
-  var mailer
+  var root = seneca.root
+  var email = options.email
+  var transport
+  var preview
 
   seneca
     .message('sys:mail,send:mail', send_mail)
     .message('sys:mail,hook:render', hook_render)
 
   seneca.prepare(async function () {
-    var root = seneca.root
-
-    var email_opts = options.email
-
-    // create transport
-    var transport_opts = email_opts.transport
-    if (transport_opts) {
-      var transport_maker = require('nodemailer-' + transport_opts.name)
-      var transport = transport_maker(transport_opts.options)
-      email_opts.transport = transport
+    // SMTP on this machine is the default of nodemailer.
+    transport = make_transport(email.transport || { name: 'smtp' })
+    if (!email.send) {
+      transport = Nodemailer.createTransport({ jsonTransport: true })
     }
-
-    email_opts.render = async (view, content) => {
-      var orig_code = view.split('/')[0]
-      var part = view.split('/')[1]
-
-      var code = null
-      var owner = null
-      var orbit = null
-      if (orig_code.includes('~')) {
-        var subcodes = orig_code.split('~')
-        code = subcodes[0]
-        owner = subcodes[1]
-        orbit = subcodes[2]
-      } else {
-        code = orig_code
-      }
-
-      // empty string is an artefact of code format
-      owner = '' === owner ? null : owner
-
-      // TODO: how to make this action specific?
-      var res = await root.post('sys:mail,hook:render', {
-        code,
-        owner,
-        orbit,
-        part,
-        content,
-        merge: content.__merge__,
-      })
-
-      if (null == res) {
-        return null
-      }
-
-      if (false === res.ok) {
-        throw new Error('mail-render-failed: ' + (res ? res.why : 'unknown'))
-      }
-
-      var out = res[part]
-
-      if ('html' === part) {
-        out = await mailer.juiceResources(out)
-      }
-
-      return out
+    if (email.preview) {
+      preview = load_preview()
     }
-
-    mailer = new Email(email_opts)
   })
+
+  function make_transport({ name, options }) {
+    // SMTP is part of nodemailer.
+    if ('smtp' === name || 'smtp-transport' === name) {
+      return Nodemailer.createTransport(options || {})
+    }
+    var made = load('nodemailer-' + name)(options)
+    return 'function' === typeof made.sendMail
+      ? made
+      : Nodemailer.createTransport(made)
+  }
+
+  function load_preview() {
+    try {
+      return load('preview-email')
+    } catch (err) {
+      if ('MODULE_NOT_FOUND' !== err.code) {
+        throw err
+      }
+      throw new Error(
+        'mail: the option email.preview needs the package preview-email, ' +
+          'which is not installed',
+      )
+    }
+  }
+
+  function load(name) {
+    var loaded = require(name)
+    return loaded.default || loaded
+  }
+
+  // The parts of the mail: subject, html and text.
+  async function render_mail(msg, template, content) {
+    // A code can be a template name: code~owner~orbit.
+    var names = String(msg.code).split('~')
+    var spec = {
+      code: 1 < names.length ? names[0] : msg.code,
+      owner: msg.owner ?? names[1],
+      orbit: msg.orbit ?? names[2] ?? null,
+    }
+    // An empty owner stands for no owner in a template name.
+    spec.owner = '' === spec.owner ? null : (spec.owner ?? null)
+
+    var message = {
+      ...email.message,
+      messageId: Crypto.randomUUID(),
+    }
+    for (var field of ['to', 'from', 'subject']) {
+      message[field] = msg[field] ?? message[field]
+    }
+
+    await Promise.all(
+      ['subject', 'html', 'text'].map(async function (part) {
+        if (message[part] || null == msg.code) {
+          return
+        }
+
+        // TODO: how to make this action specific?
+        var res = await root.post('sys:mail,hook:render', {
+          ...spec,
+          part,
+          content,
+          merge: content.__merge__,
+        })
+
+        if (res && false === res.ok) {
+          throw new Error('mail-render-failed: ' + res.why)
+        }
+
+        var out = res && res[part]
+        if (out) {
+          message[part] = 'html' === part ? await inline_css(out) : out
+        }
+      }),
+    )
+
+    if (message.subject) {
+      message.subject = (email.subjectPrefix + message.subject).trim()
+    }
+    if (email.htmlToText && message.html && !message.text) {
+      message.text = to_text(message.html)
+    }
+    if (email.textOnly) {
+      delete message.html
+    }
+
+    var blank = ['subject', 'html', 'text'].every(
+      (part) => !message[part] || !String(message[part]).trim(),
+    )
+    if (blank && !(message.attachments && message.attachments.length)) {
+      throw new Error('mail-empty: no subject, html or text for ' + template)
+    }
+
+    return message
+  }
 
   async function send_mail(msg, meta) {
     // NOTE: rendering and merging are performed by implementing hook:render yourself
@@ -117,54 +184,33 @@ function mail(options) {
         msg.orbit
     }
 
-    // TODO: support domain suffix?
-    var messageId = Crypto.randomUUID()
-
-    var locals = {
+    var message = await render_mail(msg, template, {
       ...content,
       __merge__: merge,
+    })
+    // TODO: support domain suffix?
+    var messageId = message.messageId
+
+    if (preview) {
+      await preview(message, true === email.preview ? {} : email.preview)
     }
 
-    var mail_opts = {
-      template,
-      message: {
-        to: msg.to,
-        from: msg.from,
-        subject: msg.subject,
-        messageId,
-      },
-      locals,
-    }
+    var sent = await transport.sendMail(message)
 
-    var sent = await mailer.send(mail_opts)
+    // Some transports, such as sendgrid, reply with a list.
+    var is_list = Array.isArray(sent)
+    var reply = is_list ? sent[0] : sent
+    var statusCode = (reply && reply.statusCode) || 0
 
     // NOTE: avoid sending internal objects back (sendgrid issue)
-    var sentdesc = Array.isArray(sent)
-      ? {
-          message:
-            sent.originalMessage && sent.originalMessage.html
-              ? sent.originalMessage.html
-              : '',
-        }
-      : sent
-
-    var statusCode = sent
-      ? sent.statusCode
-        ? sent.statusCode
-        : sent[0]
-          ? sent[0].statusCode
-          : 0
-      : 0
+    var sentdesc = is_list
+      ? { message: message.html || '' }
+      : { ...sent, originalMessage: message }
 
     var result =
-      sent && 'function' === typeof sent.toJSON
-        ? sent.toJSON()
-        : sent[0] && 'function' === typeof sent[0].toJSON
-          ? sent[0].toJSON()
-          : {
-              messageId: messageId,
-              statusCode: statusCode,
-            }
+      reply && 'function' === typeof reply.toJSON
+        ? reply.toJSON()
+        : { messageId, statusCode }
 
     var savehist =
       (options.history && false !== msg.history) ||
