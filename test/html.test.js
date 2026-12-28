@@ -61,10 +61,23 @@ test('to_text', () => {
     ],
     ['<a href="https://e.com"><img src="logo.png"></a>', '[https://e.com]'],
     [
+      '<a href="https://e.com"><img src="logo.png" alt="Our &amp; logo"></a>',
+      'Our & logo [https://e.com]',
+    ],
+    ['<p>a<img alt=" b  c ">d<IMG ALT=e></p>', 'a b c de'],
+    [
+      '<a title="Use href=old if needed" data-href="x" href="https://e.com/reset">reset</a>',
+      'reset [https://e.com/reset]',
+    ],
+    [
+      '<ol start="4"><li>a</li><li>b</li></ol><ol start=x><li>c</li></ol>',
+      ' 4. a\n 5. b\n\n 1. c',
+    ],
+    [
       '<title>t</title><style>p > a {}</style><script>"<p>no</p>"</script>a<!-- <b>c</b> -->b',
       'ab',
     ],
-    ['<img alt="a > b" src="x">y', 'y'],
+    ['<img alt="a > b" src="x">y', 'a > by'],
     // Broken HTML.
     ['1 < 2 & 3 > 2', '1 < 2 & 3 > 2'],
     ['a</p></li></ul></a></pre>b', 'a\n\nb'],
@@ -96,10 +109,19 @@ test('to_text-time', { timeout: 11111 }, () => {
     '<li>x',
     '<br>',
     '<pre>x',
+    '<img alt="x">',
+    '<ol start="2">',
   ]
   for (const part of parts) {
     const start = performance.now()
     to_text(part.repeat(100000))
+    assert.ok(performance.now() - start < 2000, part)
+  }
+
+  // Also for one tag with many attributes.
+  for (const part of ['a ', 'a="b" ', 'href', '= ', "'"]) {
+    const start = performance.now()
+    to_text('<a ' + part.repeat(100000) + '>x</a>')
     assert.ok(performance.now() - start < 2000, part)
   }
 })

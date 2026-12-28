@@ -26,8 +26,8 @@ history.
   * CSS rules are still moved into `style` attributes. A stylesheet in a
     `link` element is no longer read: put its rules in a `style` element.
   * The text version made from the html version is laid out differently:
-    cells of a table are separated, headings keep their case, and lines are
-    not wrapped.
+    cells of a table are separated, headings keep their case, images are
+    shown as their `alt` text, and lines are not wrapped.
   * The `content` that `sys:mail,hook:render` gets is the content of the
     message. `email-templates` added `cache` and `pretty`, and replaced
     values with these names.
